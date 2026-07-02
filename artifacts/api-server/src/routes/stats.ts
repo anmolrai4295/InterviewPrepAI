@@ -41,7 +41,7 @@ router.get("/stats", async (req, res) => {
     ? await db.execute(sql`
         SELECT session_id, count(*)::int as count
         FROM attempts
-        WHERE session_id = ANY(${recentIds})
+        WHERE session_id = ANY(ARRAY[${sql.join(recentIds.map(id => sql`${id}`), sql`, `)}]::int[])
         GROUP BY session_id
       `)
     : { rows: [] };
