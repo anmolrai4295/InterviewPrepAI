@@ -3,13 +3,23 @@ info:
   # Do not change the title, if the title changes, the import paths will be broken
   title: Api
   version: 0.1.0
-  description: API specification
+  description: AI Interview Preparation Platform API
 servers:
   - url: /api
     description: Base API path
 tags:
   - name: health
     description: Health operations
+  - name: questions
+    description: Interview questions
+  - name: sessions
+    description: Practice sessions
+  - name: attempts
+    description: Question attempts with AI feedback
+  - name: categories
+    description: Question categories
+  - name: stats
+    description: User statistics
 paths:
   /healthz:
     get:
@@ -24,6 +34,216 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+
+  /categories:
+    get:
+      operationId: listCategories
+      tags: [categories]
+      summary: List all categories with question counts
+      responses:
+        "200":
+          description: List of categories
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Category"
+
+  /questions:
+    get:
+      operationId: listQuestions
+      tags: [questions]
+      summary: List interview questions
+      parameters:
+        - name: category
+          in: query
+          schema:
+            type: string
+        - name: difficulty
+          in: query
+          schema:
+            type: string
+            enum: [easy, medium, hard]
+      responses:
+        "200":
+          description: List of questions
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Question"
+    post:
+      operationId: createQuestion
+      tags: [questions]
+      summary: Create a new question
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/QuestionInput"
+      responses:
+        "201":
+          description: Created question
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Question"
+
+  /questions/{id}:
+    get:
+      operationId: getQuestion
+      tags: [questions]
+      summary: Get a question by ID
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Question details
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Question"
+        "404":
+          description: Not found
+
+  /sessions:
+    get:
+      operationId: listSessions
+      tags: [sessions]
+      summary: List practice sessions
+      responses:
+        "200":
+          description: List of sessions
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Session"
+    post:
+      operationId: createSession
+      tags: [sessions]
+      summary: Create a new practice session
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SessionInput"
+      responses:
+        "201":
+          description: Created session
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Session"
+
+  /sessions/{id}:
+    get:
+      operationId: getSession
+      tags: [sessions]
+      summary: Get session details with attempts
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Session with attempts
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SessionDetail"
+        "404":
+          description: Not found
+
+  /sessions/{id}/complete:
+    patch:
+      operationId: completeSession
+      tags: [sessions]
+      summary: Mark session as complete
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Updated session
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Session"
+
+  /sessions/{id}/attempts:
+    post:
+      operationId: submitAttempt
+      tags: [attempts]
+      summary: Submit an answer and get AI feedback
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AttemptInput"
+      responses:
+        "201":
+          description: Attempt with AI feedback
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Attempt"
+
+  /attempts/{id}:
+    get:
+      operationId: getAttempt
+      tags: [attempts]
+      summary: Get an attempt with AI feedback
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Attempt details
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Attempt"
+        "404":
+          description: Not found
+
+  /stats:
+    get:
+      operationId: getStats
+      tags: [stats]
+      summary: Get overall user statistics
+      responses:
+        "200":
+          description: User stats
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Stats"
+
 components:
   schemas:
     HealthStatus:
@@ -34,3 +254,212 @@ components:
       required:
         - status
 
+    Category:
+      type: object
+      required: [id, name, slug, questionCount, description]
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        slug:
+          type: string
+        description:
+          type: string
+        questionCount:
+          type: integer
+        icon:
+          type: ["string", "null"]
+
+    Question:
+      type: object
+      required: [id, title, category, difficulty, createdAt]
+      properties:
+        id:
+          type: integer
+        title:
+          type: string
+        description:
+          type: ["string", "null"]
+        category:
+          type: string
+        difficulty:
+          type: string
+          enum: [easy, medium, hard]
+        tips:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+
+    QuestionInput:
+      type: object
+      required: [title, category, difficulty]
+      properties:
+        title:
+          type: string
+          minLength: 1
+        description:
+          type: string
+        category:
+          type: string
+        difficulty:
+          type: string
+          enum: [easy, medium, hard]
+        tips:
+          type: string
+
+    Session:
+      type: object
+      required: [id, title, status, totalQuestions, answeredQuestions, averageScore, createdAt]
+      properties:
+        id:
+          type: integer
+        title:
+          type: string
+        status:
+          type: string
+          enum: [in_progress, completed]
+        category:
+          type: ["string", "null"]
+        totalQuestions:
+          type: integer
+        answeredQuestions:
+          type: integer
+        averageScore:
+          type: ["number", "null"]
+        createdAt:
+          type: string
+        completedAt:
+          type: ["string", "null"]
+
+    SessionInput:
+      type: object
+      required: [title]
+      properties:
+        title:
+          type: string
+          minLength: 1
+        category:
+          type: string
+        questionIds:
+          type: array
+          items:
+            type: integer
+
+    SessionDetail:
+      type: object
+      required: [id, title, status, totalQuestions, answeredQuestions, averageScore, createdAt, attempts]
+      properties:
+        id:
+          type: integer
+        title:
+          type: string
+        status:
+          type: string
+          enum: [in_progress, completed]
+        category:
+          type: ["string", "null"]
+        totalQuestions:
+          type: integer
+        answeredQuestions:
+          type: integer
+        averageScore:
+          type: ["number", "null"]
+        createdAt:
+          type: string
+        completedAt:
+          type: ["string", "null"]
+        attempts:
+          type: array
+          items:
+            $ref: "#/components/schemas/Attempt"
+
+    AttemptInput:
+      type: object
+      required: [questionId, answer]
+      properties:
+        questionId:
+          type: integer
+        answer:
+          type: string
+          minLength: 1
+
+    Attempt:
+      type: object
+      required: [id, sessionId, questionId, answer, score, feedback, strengths, improvements, createdAt]
+      properties:
+        id:
+          type: integer
+        sessionId:
+          type: integer
+        questionId:
+          type: integer
+        question:
+          $ref: "#/components/schemas/Question"
+        answer:
+          type: string
+        score:
+          type: integer
+          minimum: 0
+          maximum: 100
+        feedback:
+          type: string
+        strengths:
+          type: array
+          items:
+            type: string
+        improvements:
+          type: array
+          items:
+            type: string
+        createdAt:
+          type: string
+
+    Stats:
+      type: object
+      required: [totalSessions, completedSessions, totalAttempts, averageScore, categoryBreakdown, recentActivity]
+      properties:
+        totalSessions:
+          type: integer
+        completedSessions:
+          type: integer
+        totalAttempts:
+          type: integer
+        averageScore:
+          type: ["number", "null"]
+        categoryBreakdown:
+          type: array
+          items:
+            $ref: "#/components/schemas/CategoryStat"
+        recentActivity:
+          type: array
+          items:
+            $ref: "#/components/schemas/RecentSession"
+
+    CategoryStat:
+      type: object
+      required: [category, count, averageScore]
+      properties:
+        category:
+          type: string
+        count:
+          type: integer
+        averageScore:
+          type: ["number", "null"]
+
+    RecentSession:
+      type: object
+      required: [id, title, status, averageScore, createdAt, answeredQuestions]
+      properties:
+        id:
+          type: integer
+        title:
+          type: string
+        status:
+          type: string
+        averageScore:
+          type: ["number", "null"]
+        answeredQuestions:
+          type: integer
+        createdAt:
+          type: string
