@@ -43,7 +43,7 @@ Scoring guide:
 Be specific and actionable in strengths and improvements. Keep each point concise (1-2 sentences).`;
 
   const response = await client.chat.completions.create({
-    model: "gpt-5-mini",
+    model: "gpt-4o-mini",
     messages: [{ role: "user", content: prompt }],
     max_completion_tokens: 1024,
     response_format: { type: "json_object" },
