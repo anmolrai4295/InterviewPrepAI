@@ -2,14 +2,14 @@ import { Router } from "express";
 import { db, attemptsTable, questionsTable, sessionsTable } from "@workspace/db";
 import { eq } from "drizzle-orm";
 import { SubmitAttemptBody } from "@workspace/api-zod";
-import OpenAI from "openai";
+import Groq from "groq-sdk";
 
 const router = Router();
 
-function getOpenAIClient() {
-  const apiKey = process.env.OPENAI_API_KEY;
-  if (!apiKey) throw new Error("OPENAI_API_KEY not set");
-  return new OpenAI({ apiKey });
+function getGroqClient() {
+  const apiKey = process.env.GROQ_API_KEY;
+  if (!apiKey) throw new Error("GROQ_API_KEY not set");
+  return new Groq({ apiKey });
 }
 
 async function generateFeedback(question: string, answer: string): Promise<{
@@ -18,7 +18,7 @@ async function generateFeedback(question: string, answer: string): Promise<{
   strengths: string[];
   improvements: string[];
 }> {
-  const client = getOpenAIClient();
+  const client = getGroqClient();
 
   const prompt = `You are an expert interview coach. Evaluate the following interview answer.
 
@@ -43,9 +43,9 @@ Scoring guide:
 Be specific and actionable in strengths and improvements. Keep each point concise (1-2 sentences).`;
 
   const response = await client.chat.completions.create({
-    model: "gpt-4o-mini",
+    model: "llama-3.3-70b-versatile",
     messages: [{ role: "user", content: prompt }],
-    max_completion_tokens: 1024,
+    max_tokens: 1024,
     response_format: { type: "json_object" },
   });
 
@@ -80,9 +80,9 @@ router.post("/sessions/:id/attempts", async (req, res) => {
 
   let feedbackData = {
     score: 50,
-    feedback: "AI feedback is unavailable — OPENAI_API_KEY not configured.",
+    feedback: "AI feedback unavailable — GROQ_API_KEY not configured.",
     strengths: ["Answer was submitted successfully"],
-    improvements: ["Configure OPENAI_API_KEY for real AI feedback"],
+    improvements: ["Add a GROQ_API_KEY secret to enable real AI feedback"],
   };
 
   try {
