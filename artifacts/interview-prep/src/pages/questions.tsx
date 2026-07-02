@@ -79,7 +79,7 @@ export default function Questions() {
           {[1, 2, 3].map(i => (
             <Card key={i} className="animate-pulse">
               <CardHeader className="h-20" />
-            </CardCard>
+            </Card>
           ))}
         </div>
       ) : filteredQuestions?.length === 0 ? (
